@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../utils/sound_helper.dart';
 import '../widgets/animated_helpers.dart';
 import '../widgets/chunky_button.dart';
+import '../widgets/game_background.dart';
 import '../widgets/wh_detail_sheet.dart';
 import 'game_screen.dart';
 
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   int _bestScore = 0;
+  bool _isMuted = SoundHelper.isMuted;
   late final AnimationController _entranceController;
   late final Animation<double> _headerFade;
   late final Animation<Offset> _headerSlide;
@@ -83,240 +85,395 @@ class _HomeScreenState extends State<HomeScreen>
     if (returnedScore != null) {
       await ScoreStorage.saveBestScore(returnedScore);
     }
+    if (mounted) {
+      setState(() => _isMuted = SoundHelper.isMuted);
+    }
     await _loadBestScore();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppTheme.mainBackgroundGradient,
-        ),
-        child: Stack(
-          children: [
-            // Dekorasi lingkaran melayang
-            Positioned(
-              top: -60,
-              right: -40,
-              child: FloatingWidget(
-                distance: 10,
-                duration: const Duration(milliseconds: 3200),
-                child: CircleAvatar(
-                  radius: 120,
-                  backgroundColor: Colors.white.withValues(alpha: 0.06),
+      body: GameBackground(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight:
+                      (constraints.maxHeight - 28).clamp(0, double.infinity),
                 ),
-              ),
-            ),
-            Positioned(
-              bottom: -80,
-              left: -50,
-              child: FloatingWidget(
-                distance: -12,
-                duration: const Duration(milliseconds: 3800),
-                child: CircleAvatar(
-                  radius: 140,
-                  backgroundColor: Colors.white.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 14),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 28)
-                            .clamp(0, double.infinity),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // 1. Badge Skor Terbaik
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.emoji_events_rounded,
-                                      color: Colors.amber, size: 18),
-                                  const SizedBox(width: 6),
-                                  TweenAnimationBuilder<int>(
-                                    tween: IntTween(begin: 0, end: _bestScore),
-                                    duration: const Duration(milliseconds: 600),
-                                    builder: (_, val, __) => Text(
-                                      'Skor Terbaik: $val',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 2. Header Logo + Judul
-                          FadeTransition(
-                            opacity: _headerFade,
-                            child: SlideTransition(
-                              position: _headerSlide,
-                              child: Column(
-                                children: [
-                                  FloatingWidget(
-                                    distance: 6,
-                                    child: Container(
-                                      width: 76,
-                                      height: 76,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.18),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.35),
-                                          width: 2,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black
-                                                .withValues(alpha: 0.12),
-                                            blurRadius: 16,
-                                            offset: const Offset(0, 6),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          '?',
-                                          style: TextStyle(
-                                            fontSize: 42,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                    'WH-Quest',
-                                    style: TextStyle(
-                                      fontSize: 36,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Game seru belajar kata tanya bahasa Inggris',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.88),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-
-                          // 3. Card Utama
-                          FadeTransition(
-                            opacity: _cardFade,
-                            child: SlideTransition(
-                              position: _cardSlide,
-                              child: Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(28),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.18),
-                                      blurRadius: 24,
-                                      offset: const Offset(0, 12),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  children: [
-                                    const Text(
-                                      'Kenali dulu 8 kata tanya',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.textDark,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    const Text(
-                                      'Ketuk kartu untuk melihat fungsi & contoh',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: AppTheme.textMuted,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    _buildWordGrid(),
-                                    const SizedBox(height: 20),
-                                    ChunkyButton(
-                                      color: AppTheme.primaryMid,
-                                      onPressed: _startGame,
-                                      child: const Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(Icons.play_arrow_rounded,
-                                              color: Colors.white, size: 26),
-                                          SizedBox(width: 8),
-                                          Text(
-                                            'Mulai Main',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                        ],
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildSoundToggle(),
+                        _buildBestScoreBadge(),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    FadeTransition(
+                      opacity: _headerFade,
+                      child: SlideTransition(
+                        position: _headerSlide,
+                        child: _buildHeroHeader(),
                       ),
                     ),
-                  );
-                },
+                    const SizedBox(height: 18),
+                    FadeTransition(
+                      opacity: _cardFade,
+                      child: SlideTransition(
+                        position: _cardSlide,
+                        child: _buildMainCard(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
               ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSoundToggle() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _isMuted = SoundHelper.toggleMute();
+          });
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.25),
             ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _isMuted ? 'Bisukan' : 'Suara',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBestScoreBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.amber.withValues(alpha: 0.28),
+            Colors.white.withValues(alpha: 0.16),
           ],
         ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.amber.withValues(alpha: 0.45),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.emoji_events_rounded,
+              color: Color(0xFFFFD166), size: 18),
+          const SizedBox(width: 6),
+          TweenAnimationBuilder<int>(
+            tween: IntTween(begin: 0, end: _bestScore),
+            duration: const Duration(milliseconds: 600),
+            builder: (_, val, __) => Text(
+              'Terbaik: $val',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroHeader() {
+    return Column(
+      children: [
+        FloatingWidget(
+          distance: 6,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.24),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFFFD166),
+                      Color(0xFFF97316),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFC2410C).withValues(alpha: 0.45),
+                      offset: const Offset(0, 5),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Text(
+                    '?',
+                    style: TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black26,
+                          offset: Offset(0, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 2,
+                right: 2,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 13,
+                    color: AppTheme.primaryMid,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'WH-Quest',
+          style: TextStyle(
+            fontSize: 36,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            letterSpacing: -0.6,
+            shadows: [
+              Shadow(
+                color: Colors.black26,
+                offset: Offset(0, 3),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.22),
+            ),
+          ),
+          child: Text(
+            'Kuis seru kata tanya bahasa Inggris',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.white.withValues(alpha: 0.95),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMainCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryMid.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.school_rounded,
+                  size: 18,
+                  color: AppTheme.primaryMid,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Kenali 8 Kata Tanya',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Ketuk kartu untuk melihat fungsi & contoh kalimat',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: AppTheme.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildWordGrid(),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppTheme.primaryMid.withValues(alpha: 0.12),
+              ),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _MiniRuleItem(
+                  icon: Icons.quiz_rounded,
+                  label: '10 Soal',
+                  color: AppTheme.primaryMid,
+                ),
+                _MiniDivider(),
+                _MiniRuleItem(
+                  icon: Icons.favorite_rounded,
+                  label: '3 Nyawa',
+                  color: Color(0xFFFF4D6D),
+                ),
+                _MiniDivider(),
+                _MiniRuleItem(
+                  icon: Icons.timer_rounded,
+                  label: '15d / Soal',
+                  color: Color(0xFFF59E0B),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ChunkyButton(
+            height: 58,
+            color: AppTheme.primaryMid,
+            onPressed: _startGame,
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.play_arrow_rounded, color: Colors.white, size: 28),
+                SizedBox(width: 8),
+                Text(
+                  'Mulai Main Sekarang',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -338,6 +495,7 @@ class _HomeScreenState extends State<HomeScreen>
                 child: _AnimatedWhTile(
                   index: firstIdx,
                   word: firstItem.word,
+                  meaning: firstItem.meaning,
                   icon: firstItem.icon,
                   color: firstItem.color,
                   onTapWithPosition: (globalPos) {
@@ -354,6 +512,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ? _AnimatedWhTile(
                         index: secondIdx,
                         word: secondItem.word,
+                        meaning: secondItem.meaning,
                         icon: secondItem.icon,
                         color: secondItem.color,
                         onTapWithPosition: (globalPos) {
@@ -373,9 +532,54 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
+class _MiniRuleItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _MiniRuleItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.textDark,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniDivider extends StatelessWidget {
+  const _MiniDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 14,
+      color: AppTheme.primaryMid.withValues(alpha: 0.18),
+    );
+  }
+}
+
 class _AnimatedWhTile extends StatefulWidget {
   final int index;
   final String word;
+  final String meaning;
   final IconData icon;
   final Color color;
   final ValueChanged<Offset> onTapWithPosition;
@@ -383,6 +587,7 @@ class _AnimatedWhTile extends StatefulWidget {
   const _AnimatedWhTile({
     required this.index,
     required this.word,
+    required this.meaning,
     required this.icon,
     required this.color,
     required this.onTapWithPosition,
@@ -397,9 +602,11 @@ class _AnimatedWhTileState extends State<_AnimatedWhTile> {
 
   @override
   Widget build(BuildContext context) {
+    final shortMeaning = widget.meaning.split('/').first.trim();
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 350 + (widget.index * 60)),
+      duration: Duration(milliseconds: 350 + (widget.index * 55)),
       curve: Curves.easeOutBack,
       builder: (_, val, child) => Transform.scale(
         scale: val.clamp(0.0, 1.15),
@@ -412,40 +619,96 @@ class _AnimatedWhTileState extends State<_AnimatedWhTile> {
           widget.onTapWithPosition(details.globalPosition);
         },
         onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedScale(
-          scale: _pressed ? 0.93 : 1.0,
-          duration: const Duration(milliseconds: 100),
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: widget.color,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.getDarkerShade(widget.color, 0.15),
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          transform: Matrix4.translationValues(0, _pressed ? 2.5 : 0, 0),
+          height: 52,
+          decoration: BoxDecoration(
+            color: widget.color,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: _pressed
+                ? []
+                : [
+                    BoxShadow(
+                      color: AppTheme.getDarkerShade(widget.color, 0.17),
+                      offset: const Offset(0, 3.5),
+                    ),
+                  ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Stack(
               children: [
-                Icon(widget.icon, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.word,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 22,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.22),
+                          Colors.white.withValues(alpha: 0.0),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: Colors.white.withValues(alpha: 0.8),
-                  size: 16,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(widget.icon, color: Colors.white, size: 17),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.word,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                                height: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              shortMeaning,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10.5,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        size: 18,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

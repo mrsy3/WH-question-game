@@ -9,6 +9,7 @@ class ChunkyButton extends StatefulWidget {
   final double height;
   final double borderRadius;
   final EdgeInsetsGeometry? padding;
+  final Color? borderColor;
 
   const ChunkyButton({
     super.key,
@@ -18,6 +19,7 @@ class ChunkyButton extends StatefulWidget {
     this.height = 56,
     this.borderRadius = 18,
     this.padding,
+    this.borderColor,
   });
 
   @override
@@ -30,9 +32,9 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   @override
   Widget build(BuildContext context) {
     final bool isDisabled = widget.onPressed == null;
-    final Color effectiveColor =
-        isDisabled ? widget.color.withValues(alpha: 0.45) : widget.color;
+    final Color effectiveColor = widget.color;
     final Color shadowColor = AppTheme.getDarkerShade(effectiveColor, 0.18);
+    final Color highlightColor = Colors.white.withValues(alpha: 0.22);
 
     return GestureDetector(
       onTapDown: isDisabled
@@ -51,22 +53,54 @@ class _ChunkyButtonState extends State<ChunkyButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
         height: widget.height,
-        padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 16),
         transform: Matrix4.translationValues(0, _isPressed ? 4 : 0, 0),
         decoration: BoxDecoration(
           color: effectiveColor,
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          boxShadow: _isPressed || isDisabled
+          border: widget.borderColor != null
+              ? Border.all(color: widget.borderColor!, width: 2)
+              : null,
+          boxShadow: _isPressed
               ? []
               : [
                   BoxShadow(
                     color: shadowColor,
-                    offset: const Offset(0, 5),
+                    offset: Offset(0, isDisabled ? 3 : 5),
                     blurRadius: 0,
                   ),
                 ],
         ),
-        child: Center(child: widget.child),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          child: Stack(
+            children: [
+              // Subtle top glossy highlight for 3D tactile feel
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: widget.height * 0.42,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        highlightColor,
+                        Colors.white.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    widget.padding ?? const EdgeInsets.symmetric(horizontal: 16),
+                child: Center(child: widget.child),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

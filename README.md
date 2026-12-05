@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 WH-Quest (Flutter)
 
 Game edukasi kata tanya bahasa Inggris (What, Where, When, Who, Why, Which, Whose, How).
@@ -13,3 +14,6 @@ Layar menu dengan kartu 8 kata tanya (ketuk untuk melihat arti dan contoh)
 Penjelasan setelah setiap jawaban
 Layar hasil dengan bintang dan skor terbaik
 Hanya memakai paket bawaan Flutter (tanpa dependensi tambahan)
+=======
+# WH-question-game
+>>>>>>> 1040407ccbabb90ced563dd96bd6bd2b193799ee

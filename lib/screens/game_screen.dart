@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../utils/sound_helper.dart';
 import '../widgets/animated_helpers.dart';
 import '../widgets/chunky_button.dart';
+import '../widgets/game_background.dart';
 import 'result_screen.dart';
 
 class GameScreen extends StatefulWidget {
@@ -26,11 +27,14 @@ class _GameScreenState extends State<GameScreen>
   final GlobalKey<ShakeWidgetState> _shakeKey = GlobalKey<ShakeWidgetState>();
 
   late List<QuizQuestion> _questions;
+  late List<bool?> _questionResults;
   int _currentIndex = 0;
   int _lives = _maxLives;
   int _score = 0;
   int _correctCount = 0;
+  int _streak = 0;
   int _lastEarnedPoints = 0;
+  bool _isMuted = SoundHelper.isMuted;
 
   int _timeLeft = _maxTime;
   Timer? _timer;
@@ -48,6 +52,7 @@ class _GameScreenState extends State<GameScreen>
   void initState() {
     super.initState();
     _questions = WhData.generateBalancedQuestions(totalCount: 10);
+    _questionResults = List<bool?>.filled(_questions.length, null);
 
     _pointsAnimController = AnimationController(
       vsync: this,
@@ -103,6 +108,8 @@ class _GameScreenState extends State<GameScreen>
       _isAnswered = true;
       _isTimeOut = true;
       _selectedAnswer = null;
+      _streak = 0;
+      _questionResults[_currentIndex] = false;
       _lives--;
     });
   }
@@ -121,6 +128,8 @@ class _GameScreenState extends State<GameScreen>
         _selectedAnswer = option;
         _isAnswered = true;
         _correctCount++;
+        _streak++;
+        _questionResults[_currentIndex] = true;
         _lastEarnedPoints = earned;
         _score += earned;
       });
@@ -131,6 +140,8 @@ class _GameScreenState extends State<GameScreen>
       setState(() {
         _selectedAnswer = option;
         _isAnswered = true;
+        _streak = 0;
+        _questionResults[_currentIndex] = false;
         _lives--;
       });
     }
@@ -429,15 +440,15 @@ class _GameScreenState extends State<GameScreen>
   Widget _buildQuestionCard(QuizQuestion question, WhWordInfo correctInfo) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -446,61 +457,92 @@ class _GameScreenState extends State<GameScreen>
         children: [
           Row(
             children: [
-              Icon(Icons.chat_bubble_outline_rounded,
-                  size: 16, color: Colors.grey.shade600),
-              const SizedBox(width: 6),
-              Text(
-                'Jawabannya',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.grey.shade600,
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryMid.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F0FF),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              question.answerText,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.textDark,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.help_outline_rounded,
-                  size: 16, color: Color(0xFFEF4444)),
-              const SizedBox(width: 6),
-              Text(
-                'Pertanyaannya',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.grey.shade600,
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chat_bubble_rounded,
+                        size: 13, color: AppTheme.primaryMid),
+                    SizedBox(width: 5),
+                    Text(
+                      'JAWABAN',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.primaryMid,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSoft,
+              borderRadius: BorderRadius.circular(16),
+              border: const Border(
+                left: BorderSide(color: AppTheme.primaryMid, width: 4),
+              ),
+            ),
+            child: Text(
+              question.answerText,
+              style: const TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textDark,
+                height: 1.35,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.help_rounded,
+                        size: 13, color: Color(0xFFEF4444)),
+                    SizedBox(width: 5),
+                    Text(
+                      'LENGKAPI PERTANYAAN',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFEF4444),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 8,
             children: [
-              // Slot Kata Tanya membal (pop-in) saat jawaban terungkap
               AnimatedScale(
-                scale: _isAnswered ? 1.05 : 1.0,
+                scale: _isAnswered ? 1.06 : 1.0,
                 duration: const Duration(milliseconds: 280),
                 curve: Curves.elasticOut,
                 child: AnimatedContainer(
@@ -510,14 +552,23 @@ class _GameScreenState extends State<GameScreen>
                   decoration: BoxDecoration(
                     color: _isAnswered
                         ? correctInfo.color
-                        : AppTheme.primaryMid.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                        : AppTheme.primaryMid.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: _isAnswered
                           ? correctInfo.color
                           : AppTheme.primaryMid,
                       width: 2,
                     ),
+                    boxShadow: _isAnswered
+                        ? [
+                            BoxShadow(
+                              color: correctInfo.color.withValues(alpha: 0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Text(
                     _isAnswered ? question.correctWord : '  ?  ',
@@ -532,9 +583,10 @@ class _GameScreenState extends State<GameScreen>
               Text(
                 question.questionTail,
                 style: const TextStyle(
-                  fontSize: 21,
+                  fontSize: 20.5,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.textDark,
+                  height: 1.25,
                 ),
               ),
             ],

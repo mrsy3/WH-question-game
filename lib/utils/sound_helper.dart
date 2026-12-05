@@ -6,9 +6,18 @@ import 'package:flutter/services.dart';
 
 class SoundHelper {
   static final AudioPlayer _player = AudioPlayer();
+  static bool isMuted = false;
 
   // Cache audio base64 agar tidak perlu hitung ulang tiap diklik
   static final Map<String, String> _soundCache = {};
+
+  static bool toggleMute() {
+    isMuted = !isMuted;
+    if (!isMuted) {
+      playClick();
+    }
+    return isMuted;
+  }
 
   /// Suara klik tombol standar (pop lembut)
   static Future<void> playClick() async {
@@ -58,6 +67,7 @@ class SoundHelper {
   }
 
   static Future<void> _playTone(String key, List<_Note> notes) async {
+    if (isMuted) return;
     try {
       final dataUri = _soundCache.putIfAbsent(key, () {
         final wavBytes = _generateWavBytes(notes);
