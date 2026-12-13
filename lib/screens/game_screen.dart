@@ -72,6 +72,7 @@ class _GameScreenState extends State<GameScreen>
       curve: Curves.easeOutCubic,
     ));
 
+    SoundHelper.playInGame();
     _startTimer();
   }
 

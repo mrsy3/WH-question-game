@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -6,14 +7,57 @@ import 'package:flutter/services.dart';
 
 class SoundHelper {
   static final AudioPlayer _player = AudioPlayer();
+  static final AudioPlayer _musicPlayer = AudioPlayer();
   static bool isMuted = false;
+  static String? _activeTrack;
+  static Future<void> _musicQueue = Future<void>.value();
+
+  static Future<void> playIntro() => _playTrack('intro.mp3', loop: false);
+
+  static Future<void> playInGame() => _playTrack('inGame.mp3');
+  static Future<void> playLost() => _playResult('lost.mp3');
+  static Future<void> playVictory() => _playResult('win.mp3');
+
+  static Future<void> stopMusic() async {
+    _musicQueue = _musicQueue.then((_) async {
+      try {
+        await _musicPlayer.stop();
+      } catch (_) {}
+    });
+    await _musicQueue;
+  }
+
+  static Future<void> _playResult(String asset) async {
+    if (isMuted) return;
+    await _playTrack(asset, loop: false);
+  }
+
+  static Future<void> _playTrack(String asset, {bool loop = true}) {
+    _musicQueue = _musicQueue.then((_) async {
+      if (isMuted) return;
+      if (_activeTrack == asset &&
+          _musicPlayer.state == PlayerState.playing) return;
+      try {
+        await _musicPlayer.stop();
+        if (isMuted) return;
+        await _musicPlayer.setReleaseMode(
+            loop ? ReleaseMode.loop : ReleaseMode.stop);
+        if (isMuted) return;
+        await _musicPlayer.play(AssetSource('audio/$asset'));
+        _activeTrack = asset;
+      } catch (_) {}
+    });
+    return _musicQueue;
+  }
 
   // Cache audio base64 agar tidak perlu hitung ulang tiap diklik
   static final Map<String, String> _soundCache = {};
 
   static bool toggleMute() {
     isMuted = !isMuted;
-    if (!isMuted) {
+    if (isMuted) {
+      stopMusic();
+    } else {
       playClick();
     }
     return isMuted;
@@ -74,6 +118,17 @@ class SoundHelper {
         return 'data:audio/wav;base64,${base64Encode(wavBytes)}';
       });
 
+      // Short UI tones must not take Android's audio focus from the
+      // background music player.
+      await _player.setAudioContext(
+        AudioContext(
+          android: AudioContextAndroid(
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.assistanceSonification,
+            audioFocus: AndroidAudioFocus.none,
+          ),
+        ),
+      );
       await _player.stop();
       await _player.play(UrlSource(dataUri));
     } catch (_) {

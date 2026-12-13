@@ -30,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     _loadBestScore();
+    SoundHelper.playIntro();
 
     _entranceController = AnimationController(
       vsync: this,
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
     if (mounted) {
       setState(() => _isMuted = SoundHelper.isMuted);
+      SoundHelper.playIntro();
     }
     await _loadBestScore();
   }
@@ -146,9 +148,13 @@ class _HomeScreenState extends State<HomeScreen>
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
+          final muted = SoundHelper.toggleMute();
           setState(() {
-            _isMuted = SoundHelper.toggleMute();
+            _isMuted = muted;
           });
+          // The home screen always resumes its own intro track, even if the
+          // last active track before muting was the in-game music.
+          if (!muted) SoundHelper.playIntro();
         },
         borderRadius: BorderRadius.circular(16),
         child: Container(
