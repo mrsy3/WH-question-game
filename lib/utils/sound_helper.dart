@@ -148,8 +148,8 @@ class SoundHelper {
   static Future<void> playClick() async {
     HapticFeedback.lightImpact();
     await _playTone('click', [
-      _Note(freq: 520, durationMs: 45, volume: 0.25),
-      _Note(freq: 780, durationMs: 55, volume: 0.2),
+      _Note(freq: 520, durationMs: 45, volume: 0.12),
+      _Note(freq: 780, durationMs: 55, volume: 0.12),
     ]);
   }
 
@@ -157,17 +157,17 @@ class SoundHelper {
   static Future<void> playSparkle() async {
     HapticFeedback.lightImpact();
     await _playTone('sparkle', [
-      _Note(freq: 880, durationMs: 55, volume: 0.22),
-      _Note(freq: 1174, durationMs: 60, volume: 0.22),
-      _Note(freq: 1568, durationMs: 90, volume: 0.25),
+      _Note(freq: 880, durationMs: 55, volume: 0.12),
+      _Note(freq: 1174, durationMs: 60, volume: 0.12),
+      _Note(freq: 1568, durationMs: 90, volume: 0.12),
     ]);
   }
 
   /// Suara jawaban benar (ting-tong ceria) - TANPA EFEK GETAR
   static Future<void> playCorrect() async {
     await _playTone('correct', [
-      _Note(freq: 587.33, durationMs: 90, volume: 0.3), // D5
-      _Note(freq: 880.00, durationMs: 180, volume: 0.35), // A5
+      _Note(freq: 587.33, durationMs: 90, volume: 0.12), // D5
+      _Note(freq: 880.00, durationMs: 180, volume: 0.12), // A5
     ]);
   }
 
@@ -175,8 +175,8 @@ class SoundHelper {
   static Future<void> playWrong() async {
     HapticFeedback.mediumImpact();
     await _playTone('wrong', [
-      _Note(freq: 240, durationMs: 120, volume: 0.3),
-      _Note(freq: 175, durationMs: 200, volume: 0.3),
+      _Note(freq: 240, durationMs: 120, volume: 0.12),
+      _Note(freq: 175, durationMs: 200, volume: 0.12),
     ]);
   }
 
