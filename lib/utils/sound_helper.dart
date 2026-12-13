@@ -6,15 +6,64 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
 class SoundHelper {
+  static const double _bgmVolume = 0.45;
+  static const double _sfxVolume = 1.0;
+
   static final AudioPlayer _player = AudioPlayer();
   static final AudioPlayer _musicPlayer = AudioPlayer();
   static bool isMuted = false;
   static String? _activeTrack;
+  static String? _desiredTrack;
+  static bool _desiredLoop = true;
   static Future<void> _musicQueue = Future<void>.value();
+  static bool _audioContextInitialized = false;
 
-  static Future<void> playIntro() => _playTrack('intro.mp3', loop: false);
+  static final AudioContext _bgmAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.music,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: {
+        AVAudioSessionOptions.mixWithOthers,
+      },
+    ),
+  );
 
-  static Future<void> playInGame() => _playTrack('inGame.mp3');
+  static final AudioContext _sfxAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: {
+        AVAudioSessionOptions.mixWithOthers,
+      },
+    ),
+  );
+
+  static Future<void> _ensureAudioContext() async {
+    if (_audioContextInitialized) return;
+    _audioContextInitialized = true;
+    try {
+      await _musicPlayer.setAudioContext(_bgmAudioContext);
+      await _musicPlayer.setVolume(_bgmVolume);
+    } catch (_) {}
+    try {
+      await _player.setAudioContext(_sfxAudioContext);
+      await _player.setVolume(_sfxVolume);
+    } catch (_) {}
+  }
+
+  static Future<void> playIntro() => _playTrack('intro.mp3', loop: true);
+
+  static Future<void> playInGame() =>
+      _playTrack('inGame.mp3', loop: true, resetIfSame: true);
+
   static Future<void> playLost() => _playResult('lost.mp3');
   static Future<void> playVictory() => _playResult('win.mp3');
 
@@ -22,28 +71,49 @@ class SoundHelper {
     _musicQueue = _musicQueue.then((_) async {
       try {
         await _musicPlayer.stop();
+        _activeTrack = null;
       } catch (_) {}
     });
     await _musicQueue;
   }
 
   static Future<void> _playResult(String asset) async {
-    if (isMuted) return;
-    await _playTrack(asset, loop: false);
+    await _playTrack(asset, loop: false, resetIfSame: true);
   }
 
-  static Future<void> _playTrack(String asset, {bool loop = true}) {
+  static Future<void> _playTrack(
+    String asset, {
+    bool loop = true,
+    bool resetIfSame = false,
+  }) async {
+    _desiredTrack = asset;
+    _desiredLoop = loop;
+    await _ensureAudioContext();
     _musicQueue = _musicQueue.then((_) async {
-      if (isMuted) return;
-      if (_activeTrack == asset &&
-          _musicPlayer.state == PlayerState.playing) return;
+      if (isMuted) {
+        try {
+          await _musicPlayer.stop();
+          _activeTrack = null;
+        } catch (_) {}
+        return;
+      }
+      if (!resetIfSame &&
+          _activeTrack == asset &&
+          _musicPlayer.state == PlayerState.playing) {
+        return;
+      }
       try {
-        await _musicPlayer.stop();
+        await _musicPlayer.release();
+        _activeTrack = null;
         if (isMuted) return;
         await _musicPlayer.setReleaseMode(
             loop ? ReleaseMode.loop : ReleaseMode.stop);
+        await _musicPlayer.setVolume(_bgmVolume);
         if (isMuted) return;
-        await _musicPlayer.play(AssetSource('audio/$asset'));
+        await _musicPlayer.play(
+          AssetSource('audio/$asset'),
+          volume: _bgmVolume,
+        );
         _activeTrack = asset;
       } catch (_) {}
     });
@@ -56,14 +126,25 @@ class SoundHelper {
   static bool toggleMute() {
     isMuted = !isMuted;
     if (isMuted) {
+      HapticFeedback.lightImpact();
       stopMusic();
+      _stopSfx();
     } else {
       playClick();
+      if (_desiredTrack != null && _desiredLoop) {
+        _playTrack(_desiredTrack!, loop: _desiredLoop);
+      }
     }
     return isMuted;
   }
 
-  /// Suara klik tombol standar (pop lembut)
+  static Future<void> _stopSfx() async {
+    try {
+      await _player.stop();
+    } catch (_) {}
+  }
+
+  /// Suara klik tombol standar (pop lembut) + getar ringan
   static Future<void> playClick() async {
     HapticFeedback.lightImpact();
     await _playTone('click', [
@@ -72,9 +153,9 @@ class SoundHelper {
     ]);
   }
 
-  /// Suara kilau manik-manik saat kartu kata tanya ditekan
+  /// Suara kilau manik-manik saat kartu kata tanya ditekan + getar ringan
   static Future<void> playSparkle() async {
-    HapticFeedback.selectionClick();
+    HapticFeedback.lightImpact();
     await _playTone('sparkle', [
       _Note(freq: 880, durationMs: 55, volume: 0.22),
       _Note(freq: 1174, durationMs: 60, volume: 0.22),
@@ -82,18 +163,17 @@ class SoundHelper {
     ]);
   }
 
-  /// Suara jawaban benar (ting-tong ceria)
+  /// Suara jawaban benar (ting-tong ceria) - TANPA EFEK GETAR
   static Future<void> playCorrect() async {
-    HapticFeedback.mediumImpact();
     await _playTone('correct', [
       _Note(freq: 587.33, durationMs: 90, volume: 0.3), // D5
       _Note(freq: 880.00, durationMs: 180, volume: 0.35), // A5
     ]);
   }
 
-  /// Suara jawaban salah / waktu habis (nada rendah)
+  /// Suara jawaban salah / waktu habis (nada rendah + efek getar sedang)
   static Future<void> playWrong() async {
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     await _playTone('wrong', [
       _Note(freq: 240, durationMs: 120, volume: 0.3),
       _Note(freq: 175, durationMs: 200, volume: 0.3),
@@ -113,24 +193,14 @@ class SoundHelper {
   static Future<void> _playTone(String key, List<_Note> notes) async {
     if (isMuted) return;
     try {
+      await _ensureAudioContext();
       final dataUri = _soundCache.putIfAbsent(key, () {
         final wavBytes = _generateWavBytes(notes);
         return 'data:audio/wav;base64,${base64Encode(wavBytes)}';
       });
 
-      // Short UI tones must not take Android's audio focus from the
-      // background music player.
-      await _player.setAudioContext(
-        AudioContext(
-          android: AudioContextAndroid(
-            contentType: AndroidContentType.sonification,
-            usageType: AndroidUsageType.assistanceSonification,
-            audioFocus: AndroidAudioFocus.none,
-          ),
-        ),
-      );
       await _player.stop();
-      await _player.play(UrlSource(dataUri));
+      await _player.play(UrlSource(dataUri), volume: _sfxVolume);
     } catch (_) {
       // Abaikan jika browser memblokir autoplay sebelum interaksi user
     }

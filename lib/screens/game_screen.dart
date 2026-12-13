@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../utils/sound_helper.dart';
 import '../widgets/animated_helpers.dart';
 import '../widgets/chunky_button.dart';
-import '../widgets/game_background.dart';
 import 'result_screen.dart';
 
 class GameScreen extends StatefulWidget {
@@ -27,14 +26,11 @@ class _GameScreenState extends State<GameScreen>
   final GlobalKey<ShakeWidgetState> _shakeKey = GlobalKey<ShakeWidgetState>();
 
   late List<QuizQuestion> _questions;
-  late List<bool?> _questionResults;
   int _currentIndex = 0;
   int _lives = _maxLives;
   int _score = 0;
   int _correctCount = 0;
-  int _streak = 0;
   int _lastEarnedPoints = 0;
-  bool _isMuted = SoundHelper.isMuted;
 
   int _timeLeft = _maxTime;
   Timer? _timer;
@@ -52,7 +48,6 @@ class _GameScreenState extends State<GameScreen>
   void initState() {
     super.initState();
     _questions = WhData.generateBalancedQuestions(totalCount: 10);
-    _questionResults = List<bool?>.filled(_questions.length, null);
 
     _pointsAnimController = AnimationController(
       vsync: this,
@@ -109,8 +104,6 @@ class _GameScreenState extends State<GameScreen>
       _isAnswered = true;
       _isTimeOut = true;
       _selectedAnswer = null;
-      _streak = 0;
-      _questionResults[_currentIndex] = false;
       _lives--;
     });
   }
@@ -129,8 +122,6 @@ class _GameScreenState extends State<GameScreen>
         _selectedAnswer = option;
         _isAnswered = true;
         _correctCount++;
-        _streak++;
-        _questionResults[_currentIndex] = true;
         _lastEarnedPoints = earned;
         _score += earned;
       });
@@ -141,8 +132,6 @@ class _GameScreenState extends State<GameScreen>
       setState(() {
         _selectedAnswer = option;
         _isAnswered = true;
-        _streak = 0;
-        _questionResults[_currentIndex] = false;
         _lives--;
       });
     }

@@ -61,7 +61,7 @@ class _ResultScreenState extends State<ResultScreen>
     _controller.forward();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.correctCount > 0) {
+      if (!widget.isOutOfLives && widget.correctCount > 0) {
         SoundHelper.playVictory();
       } else {
         SoundHelper.playLost();
@@ -278,6 +278,7 @@ class _ResultScreenState extends State<ResultScreen>
                       const SizedBox(height: 12),
                       TextButton(
                         onPressed: () {
+                          SoundHelper.playClick();
                           // Start the menu intro from the tap itself, then
                           // return immediately. HomeScreen also requests it
                           // on route return; the music queue deduplicates it.
